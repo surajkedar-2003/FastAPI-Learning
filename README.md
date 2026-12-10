@@ -7,8 +7,7 @@ A small FastAPI patient-management API for learning route handlers, path paramet
 From the project directory in PowerShell:
 
 ```powershell
-py -m venv .venv
-.\.venv\Scripts\Activate.ps1
+py -m venv .venv .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 python -m uvicorn main:app --reload
 ```
