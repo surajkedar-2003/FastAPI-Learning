@@ -1,26 +1,67 @@
 # FastAPI Learning
 
-A small FastAPI patient-management API for learning route handlers, path parameters, query parameters, and automatic API documentation. The records in `patients.json` are fictional sample data.
+A FastAPI patient-management API for learning route handlers, path parameters, query parameters, Pydantic models, and automatic API documentation. The API reads and writes fictional patient records in `patients.json`.
 
 ## Run locally
 
-From the project directory in PowerShell:
+From the project directory, create and activate a virtual environment in PowerShell:
 
 ```powershell
-py -m venv .venv .\.venv\Scripts\Activate.ps1
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 python -m uvicorn main:app --reload
 ```
 
-Open `http://127.0.0.1:8000/docs` to try the endpoints.
+Open `http://127.0.0.1:8000/docs` for Swagger UI or `http://127.0.0.1:8000/redoc` for ReDoc.
 
 ## Endpoints
 
-- `GET /` — welcome message
+- `GET /` — welcome message for the patient management system
 - `GET /about` — API description
 - `GET /view` — list all patient records
-- `GET /view/{patient_id}` — get one record
-- `GET /sort?sort_by=height&order=asc` — sort records by height, weight, or BMI
+- `GET /view/{patient_id}` — get one patient by ID
+- `GET /sort?sort_by=height&order=asc` — sort patient records by `height`, `weight`, or `bmi`; valid orders are `asc` and `desc`
+- `POST /create` — create a patient record
+- `PUT /update/{patient_id}` — update selected fields on an existing patient
+- `DELETE /delete/{patient_id}` — delete an existing patient
+
+The application automatically validates create and update requests and returns `400` or `404` responses for invalid IDs, fields, or operations.
+
+## Patient model
+
+The `Patient` Pydantic model accepts:
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | string | Unique patient identifier, for example `P001` |
+| `name` | string | Patient name |
+| `city` | string | Patient city |
+| `age` | integer | Patient age |
+| `gender` | string | `male`, `female`, or `other` |
+| `height` | float | Height in meters |
+| `weight` | float | Weight in kilograms |
+
+The model also calculates:
+
+- `bmi`: weight divided by height squared, rounded to two decimal places
+- `verdict`: `Underweight`, `Normal weight`, `Overweight`, or `Obesity`, based on BMI
+
+Create an example patient:
+
+```json
+{
+  "id": "P007",
+  "name": "John Doe",
+  "city": "New York",
+  "age": 30,
+  "gender": "male",
+  "height": 1.75,
+  "weight": 70.5
+}
+```
+
+Updates use `PatientUpdate`, so any combination of `name`, `city`, `age`, `gender`, `height`, and `weight` can be supplied. The patient ID cannot be changed through this endpoint.
 
 ## Project files
 
