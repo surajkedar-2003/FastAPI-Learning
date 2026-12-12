@@ -1,21 +1,34 @@
 # FastAPI Learning
 
-A FastAPI patient-management API for learning route handlers, path parameters, query parameters, Pydantic models, and automatic API documentation. The API reads and writes fictional patient records in `patients.json`.
+This repository contains two FastAPI learning projects: a patient-management API and an API that serves a trained machine-learning model to predict an insurance premium category. It also includes examples for learning Pydantic.
 
 ## Run locally
 
-From the project directory, create and activate a virtual environment in PowerShell:
+From the project directory, create and activate a virtual environment in PowerShell, then install the dependencies:
 
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
-python -m uvicorn main:app --reload
 ```
 
-Open `http://127.0.0.1:8000/docs` for Swagger UI or `http://127.0.0.1:8000/redoc` for ReDoc.
+Run one application at a time from the project directory:
 
-## Endpoints
+```powershell
+# Patient-management API
+python -m uvicorn main:app --reload
+
+# Machine-learning prediction API
+python -m uvicorn app:app --reload
+```
+
+For either application, open `http://127.0.0.1:8000/docs` for Swagger UI or `http://127.0.0.1:8000/redoc` for ReDoc.
+
+## Patient-management API
+
+The patient-management application is defined in `main.py` and reads and writes fictional patient records in `patients.json`.
+
+### Endpoints
 
 - `GET /` — welcome message for the patient management system
 - `GET /about` — API description
@@ -28,7 +41,7 @@ Open `http://127.0.0.1:8000/docs` for Swagger UI or `http://127.0.0.1:8000/redoc
 
 The application automatically validates create and update requests and returns `400` or `404` responses for invalid IDs, fields, or operations.
 
-## Patient model
+### Patient model
 
 The `Patient` Pydantic model accepts:
 
@@ -63,10 +76,58 @@ Create an example patient:
 
 Updates use `PatientUpdate`, so any combination of `name`, `city`, `age`, `gender`, `height`, and `weight` can be supplied. The patient ID cannot be changed through this endpoint.
 
+## Machine-learning prediction API
+
+The application in `app.py` serves an insurance premium category classifier trained in [`fastapi_ml_model.ipynb`](fastapi_ml_model.ipynb). The notebook reads `insurance.csv`, engineers features, trains and evaluates a scikit-learn pipeline, and saves the fitted pipeline as `model.pkl`. The API loads that saved model when the application starts and uses it to make predictions.
+
+### Prediction endpoint
+
+- `POST /predict` — validate user details, derive model features, and predict an insurance premium category
+
+The request body requires:
+
+| Field | Type | Constraints / accepted values |
+|---|---|---|
+| `age` | integer | Greater than 0 and less than 120 |
+| `weight` | number | Greater than 0, in kilograms |
+| `height` | number | Greater than 0 and less than 2.5, in meters |
+| `income_lpa` | number | Greater than 0; annual income in lakhs per annum |
+| `smoker` | boolean | Whether the user smokes |
+| `city` | string | User's city |
+| `occupation` | string | `retired`, `freelancer`, `student`, `government_job`, `business_owner`, `unemployed`, or `private_job` |
+
+Example request:
+
+```json
+{
+  "age": 30,
+  "weight": 70.5,
+  "height": 1.75,
+  "income_lpa": 12.5,
+  "smoker": false,
+  "city": "Mumbai",
+  "occupation": "private_job"
+}
+```
+
+The API derives BMI, age group, lifestyle risk, and city tier from the submitted values, then passes those features with income and occupation to the model. A successful response has this shape:
+
+```json
+{
+  "predicted_category": "Low"
+}
+```
+
+The predicted category depends on the loaded model and input; the value above is an example. Run the API from the project directory so its relative paths to `model.pkl` resolve correctly.
+
 ## Project files
 
 - `main.py` — FastAPI application and routes
+- `app.py` — machine-learning prediction API
 - `patients.json` — fictional sample records used by the API
+- `fastapi_ml_model.ipynb` — notebook for feature engineering, model training, evaluation, and export
+- `insurance.csv` — dataset used by the training notebook
+- `model.pkl` — serialized trained scikit-learn pipeline used by the prediction API
 - `requirements.txt` — Python dependencies
 - `pydantic/` — Pydantic learning examples
 
